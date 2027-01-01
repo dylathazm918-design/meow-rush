@@ -208,9 +208,9 @@ function setBadge(el, rank) {
   el.innerHTML = "<i></i>" + rank[0];
 }
 const STAGES = [
-  { name: "الحديقة المشمسة", sky: ["#58c7ff", "#d5f6ff"], ground: "#57b85a", ground2: "#4aa84f", road: "#8d8f9e", line: "#ffffff", deco: "tree", sun: "#fff3a0" },
-  { name: "غروب المدينة", sky: ["#4b1d6b", "#ff9a4d"], ground: "#5a3358", ground2: "#4d2a4c", road: "#55465f", line: "#ffd9a0", deco: "building", sun: "#ffcf5c" },
-  { name: "مضمار النيون الليلي", sky: ["#050317", "#2a0f5c"], ground: "#0d0826", ground2: "#120a33", road: "#171238", line: "#00f0ff", deco: "neon", sun: "#e8e4ff" }
+  { name: "محطة القطارات المشمسة", sky: ["#58c7ff", "#d5f6ff"], ground: "#57b85a", ground2: "#4aa84f", road: "#8d8f9e", line: "#ffffff", deco: "tree", sun: "#fff3a0" },
+  { name: "سكة المدينة وقت الغروب", sky: ["#4b1d6b", "#ff9a4d"], ground: "#5a3358", ground2: "#4d2a4c", road: "#55465f", line: "#ffd9a0", deco: "building", sun: "#ffcf5c" },
+  { name: "مترو النيون الليلي", sky: ["#050317", "#2a0f5c"], ground: "#0d0826", ground2: "#120a33", road: "#171238", line: "#00f0ff", deco: "neon", sun: "#e8e4ff" }
 ];
 
 /* ---------- audio ---------- */
@@ -523,15 +523,42 @@ function drawScenery(S) {
     const y1 = py(z), y2 = py(z - 4);
     ctx.fillStyle = S.ground2; ctx.fillRect(-30, y1, W + 60, y2 - y1);
   }
-  const edge = 1.62, near = -7;
-  poly([[px(-edge, FAR), py(FAR)], [px(edge, FAR), py(FAR)], [px(edge, near), py(near)], [px(-edge, near), py(near)]], S.road);
+  // Three-lane railway corridor: ballast bed, wooden sleepers and six polished rails.
+  const edge = 1.72, near = -7;
+  poly([[px(-edge, FAR), py(FAR)], [px(edge, FAR), py(FAR)], [px(edge, near), py(near)], [px(-edge, near), py(near)]], "#4a4547");
+  // Gravel texture along the track bed.
+  for (let i = 0; i < 150; i++) {
+    const z = 4 + ((i * 17.37 + roadScroll * 1.8) % 86);
+    const lane = ((i * 29) % 31) / 10 - 1.5;
+    const x = px(lane, z), y = py(z), s = scaleAt(z) * unit;
+    disc(x, y, Math.max(.6, 2.1 * s), Math.max(.5, 1.2 * s), i % 3 ? "#777174" : "#aaa0a0");
+  }
+  // Wooden cross ties move toward the player to create a convincing rail perspective.
+  for (let z = FAR - (roadScroll % 4.2); z > near; z -= 4.2) {
+    const y1 = py(z), y2 = py(Math.max(near, z - 1.15));
+    const half = 1.68;
+    poly([[px(-half, z), y1], [px(half, z), y1], [px(half, Math.max(near, z - 1.15)), y2], [px(-half, Math.max(near, z - 1.15)), y2]], "#68452f");
+    poly([[px(-half, z), y1], [px(half, z), y1], [px(half, z - .38), py(z - .38)], [px(-half, z - .38), py(z - .38)]], "#936542");
+  }
+  // Each lane has a pair of steel rails with dark sides and bright running surfaces.
   ctx.save();
-  if (stage === 2) { ctx.shadowColor = S.line; ctx.shadowBlur = 12; }
-  [-edge, edge].forEach(l => poly([[px(l - .03, FAR), py(FAR)], [px(l + .03, FAR), py(FAR)], [px(l + .03, near), py(near)], [px(l - .03, near), py(near)]], S.line));
+  if (stage === 2) { ctx.shadowColor = S.line; ctx.shadowBlur = 9; }
+  [-1.28, -.72, -.28, .28, .72, 1.28].forEach(l => {
+    const w = .045;
+    poly([[px(l - w, FAR), py(FAR)], [px(l + w, FAR), py(FAR)], [px(l + w, near), py(near)], [px(l - w, near), py(near)]], "#252b35");
+    poly([[px(l - w * .48, FAR), py(FAR)], [px(l + w * .48, FAR), py(FAR)], [px(l + w * .48, near), py(near)], [px(l - w * .48, near), py(near)]], stage === 2 ? "#4eeaff" : "#c7d5df");
+    poly([[px(l - w * .12, FAR), py(FAR)], [px(l + w * .12, FAR), py(FAR)], [px(l + w * .12, near), py(near)], [px(l - w * .12, near), py(near)]], "rgba(255,255,255,.72)");
+  });
   ctx.restore();
-  for (let z = FAR - (roadScroll % 6); z > near; z -= 6) {
-    const z2 = Math.max(near, z - 2.8);
-    [-.5, .5].forEach(l => poly([[px(l - .015, z), py(z)], [px(l + .015, z), py(z)], [px(l + .015, z2), py(z2)], [px(l - .015, z2), py(z2)]], S.line));
+  // Overhead railway gantries and catenary wires converge toward the horizon.
+  for (let z = 82 - (roadScroll % 24); z > 10; z -= 24) {
+    const l = 2.05, y = py(z), s = scaleAt(z) * unit;
+    const lx = px(-l, z), rx = px(l, z);
+    ctx.strokeStyle = stage === 2 ? "#00dff5" : "#596a7b";
+    ctx.lineWidth = Math.max(1, 4 * s);
+    ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx, y - 180 * s); ctx.lineTo(rx, y - 180 * s); ctx.lineTo(rx, y); ctx.stroke();
+    ctx.lineWidth = Math.max(1, 2 * s);
+    ctx.beginPath(); ctx.moveTo(px(-1.55, z), y - 165 * s); ctx.lineTo(px(1.55, z), y - 165 * s); ctx.stroke();
   }
 }
 function drawDeco(z, side, S, seed) {

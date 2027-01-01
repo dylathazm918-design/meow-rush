@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Meow Rush - تحدي القط السريع</title>
+<meta name="claude:search" content="Meow Rush is a three-lane endless runner game in Arabic. The player swipes or uses arrow keys to steer a cat, jump, slide, collect coins and power-ups, and climb ranks across park, sunset city and neon night stages.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0820;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);direction:ltr}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;max-width:720px;margin:0 auto}
+.pill{background:rgba(14,8,40,.62);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:6px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+#score{font-size:26px;line-height:1.1}
+.sub{font-size:13px;opacity:.9;display:flex;gap:10px;align-items:center}
+.sub svg{width:14px;height:14px;vertical-align:-2px}
+.ctrls{display:flex;gap:8px;pointer-events:auto}
+.icon{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(14,8,40,.62);color:#fff;display:grid;place-items:center;cursor:pointer}
+.icon svg{width:22px;height:22px}
+#levelWrap{max-width:720px;margin:8px auto 0;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;text-shadow:0 1px 3px #000}
+#bar{flex:1;height:9px;background:rgba(0,0,0,.45);border-radius:9px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#ff4fa3,#ffd23f)}
+.badge{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--c);border-radius:99px;padding:3px 10px;font-weight:900;font-size:12px;background:rgba(14,8,40,.75);box-shadow:0 0 12px var(--c)}
+.badge i{width:11px;height:11px;background:var(--c);transform:rotate(45deg);display:block}
+#combo{text-align:center;font-size:22px;font-weight:900;color:#ffd23f;text-shadow:0 2px 8px #000;margin-top:6px;min-height:28px}
+#timers{display:flex;justify-content:center;gap:10px}
+.timer{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:conic-gradient(var(--c) var(--p),rgba(255,255,255,.18) 0);position:relative}
+.timer::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#160d38}
+.timer span{position:relative}
+#banner{position:fixed;top:30%;width:100%;text-align:center;font-size:clamp(22px,6vw,40px);font-weight:900;text-shadow:0 0 18px #ff4fa3,0 3px 0 #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#pads{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;display:flex;justify-content:center;gap:12px;pointer-events:none;direction:ltr}
+.pad{pointer-events:auto;width:62px;height:54px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;touch-action:none}
+.pad:active{background:rgba(255,255,255,.35)}
+.pad svg{width:26px;height:26px}
+.screen{position:fixed;inset:0;display:flex;overflow:auto;padding:16px;background:rgba(10,6,32,.55);touch-action:pan-y}
+.card{margin:auto;width:min(380px,100%);text-align:center;background:linear-gradient(160deg,rgba(45,20,90,.94),rgba(15,10,45,.95));border:2px solid #ff4fa3;border-radius:26px;padding:22px;box-shadow:0 0 30px rgba(255,79,163,.55),inset 0 0 30px rgba(0,229,255,.12)}
+h1{font-size:46px;font-weight:900;font-style:italic;direction:ltr;line-height:1;background:linear-gradient(#fff 20%,#ffd23f 55%,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #ff4fa3)}
+h2{font-size:30px;margin-bottom:8px;color:#ffd23f}
+.tag{color:#7df3ff;font-weight:700;margin:4px 0 10px}
+#catIcon{width:110px;height:100px;animation:bob 1.4s ease-in-out infinite}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.stat{background:rgba(255,255,255,.08);border-radius:14px;padding:8px;font-size:13px}
+.stat b{display:block;font-size:22px;color:#fff}
+.btn{display:block;width:100%;margin-top:10px;border:0;border-radius:18px;padding:14px;font:900 22px system-ui,Tahoma,sans-serif;color:#25104a;cursor:pointer;background:linear-gradient(#ffe56b,#ff9f1c);box-shadow:0 6px 0 #b8560b}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b8560b}
+.pulse{animation:pulse 1.1s ease-in-out infinite}
+.btn.alt{font-size:16px;padding:10px;background:linear-gradient(#7df3ff,#37a8ff);box-shadow:0 5px 0 #1c5f99}
+.hint{font-size:12px;opacity:.75;margin-top:14px;line-height:1.7}
+#record{color:#5cff9d;font-weight:900;font-size:18px;margin:6px 0}
+
+#economyBar{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.econ{border:1px solid #ffffff35;background:#ffffff12;border-radius:14px;padding:8px 12px;font-weight:900}
+#hub{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+#hub .btn{font-size:15px;padding:11px 4px;margin:0}
+#shop,#closet,#recharge{position:fixed;inset:0;z-index:5;background:rgba(5,3,20,.94);overflow:auto;padding:18px;touch-action:pan-y}
+.panel{max-width:560px;margin:12px auto;background:linear-gradient(160deg,#32145d,#100b30);border:1px solid #ff69b4;border-radius:24px;padding:18px}
+.panel h2{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.item{background:#ffffff12;border:1px solid #ffffff2a;border-radius:16px;padding:12px;text-align:center}
+.preview{height:66px;display:grid;place-items:center;font-size:38px}
+.item b{display:block;margin:4px}
+.item small{opacity:.8}
+.item button{width:100%;margin-top:8px;border:0;border-radius:12px;padding:9px;font-weight:900;background:linear-gradient(#ffe56b,#ff9f1c);color:#25104a}
+.item button:disabled{opacity:.55}
+.back{background:linear-gradient(#7df3ff,#37a8ff)!important}
+
+@keyframes pulse{50%{transform:scale(1.05)}}
+@keyframes bob{50%{transform:translateY(-7px)}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="row">
+    <div class="pill">
+      <div id="score">0</div>
+      <div class="sub">
+        <span id="dist">0 m</span>
+        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c98a00" stroke-width="3"/></svg> <span id="coins">0</span></span>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="icon" id="muteBtn" aria-label="كتم الصوت"></button>
+      <button class="icon" id="pauseBtn" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    </div>
+  </div>
+  <div id="levelWrap"><span id="lvl">LV 1</span><div id="bar"><div id="fill"></div></div><span id="hudRank" class="badge"></span></div>
+  <div id="combo"></div>
+  <div id="timers"></div>
+</div>
+<div id="banner"></div>
+<div id="pads" class="hidden"></div>
+
+<div id="menu" class="screen">
+  <div class="card">
+    <svg id="catIcon" viewBox="0 0 120 110">
+      <path d="M22 52 18 8 50 28Z M98 52 102 8 70 28Z" fill="#ff9f43"/>
+      <path d="M26 38 24 18 40 29Z M94 38 96 18 80 29Z" fill="#ff7aa8"/>
+      <ellipse cx="60" cy="62" rx="46" ry="40" fill="#ff9f43"/>
+      <ellipse cx="60" cy="80" rx="26" ry="18" fill="#fff3e0"/>
+      <ellipse cx="42" cy="58" rx="9" ry="12" fill="#241048"/><ellipse cx="78" cy="58" rx="9" ry="12" fill="#241048"/>
+      <circle cx="45" cy="54" r="3.5" fill="#fff"/><circle cx="81" cy="54" r="3.5" fill="#fff"/>
+      <path d="M54 72h12l-6 7Z" fill="#ff5c8a"/>
+      <path d="M60 79q-5 9-12 3M60 79q5 9 12 3M32 74 6 70M32 82 8 88M88 74l26-4M88 82l24 6" stroke="#5a2a10" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h1>MEOW RUSH</h1>
+    <div class="tag">تحدي القط السريع</div>
+    <span id="menuRank" class="badge"></span>
+    <div class="stats">
+      <div class="stat">أعلى سكور<b id="menuHigh">0</b></div>
+      <div class="stat">مجموع XP<b id="menuXp">0</b></div>
+    </div>
+    <div id="economyBar"><div class="econ">🪙 رصيدك: <span id="wallet">0</span></div></div>
+    <div id="hub">
+      <button class="btn alt" id="shopBtn">🛍️ المتجر</button>
+      <button class="btn alt" id="closetBtn">🎒 الخزنة</button>
+      <button class="btn alt" id="rechargeBtn">💎 شحن العملات</button>
+    </div>
+    <button class="btn pulse" id="playBtn">ابدأ اللعب ▶</button>
+    <button class="btn alt" id="padsBtn"></button>
+    <div class="hint">الجوال: اسحب يمين ويسار وفوق وتحت<br>الكمبيوتر: الأسهم أو WASD، والمسافة للإيقاف</div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="card">
+    <h2>إيقاف مؤقت</h2>
+    <button class="btn" id="resumeBtn">متابعة ▶</button>
+    <button class="btn alt" id="quitBtn">القائمة الرئيسية</button>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="card">
+    <h2>انتهت الجولة</h2>
+    <div id="record" class="hidden">🏆 رقم قياسي جديد!</div>
+    <span id="overRank" class="badge"></span>
+    <div class="stats">
+      <div class="stat">النتيجة<b id="oScore">0</b></div>
+      <div class="stat">المسافة<b id="oDist">0</b></div>
+      <div class="stat">العملات<b id="oCoins">0</b></div>
+      <div class="stat">أعلى مستوى<b id="oLevel">1</b></div>
+    </div>
+    <button class="btn pulse" id="againBtn">العب مرة ثانية ↻</button>
+    <button class="btn alt" id="homeBtn">القائمة الرئيسية</button>
+  </div>
+</div>
+
+
+<div id="shop" class="hidden"><div class="panel"><h2>🛍️ متجر Meow Rush</h2><div class="econ">🪙 رصيدك: <span class="walletValue">0</span></div><div class="grid" id="shopGrid"></div><button class="btn alt back" id="shopBack">رجوع للقائمة</button></div></div>
+<div id="closet" class="hidden"><div class="panel"><h2>🎒 الخزنة</h2><p style="text-align:center">اختَر مظهر القط أو الزلاجة المجهّزة.</p><div class="grid" id="closetGrid"></div><button class="btn alt back" id="closetBack">رجوع للقائمة</button></div></div>
+<div id="recharge" class="hidden"><div class="panel"><h2>💎 شحن العملات</h2><p style="text-align:center;line-height:1.7">هذه نسخة تجريبية: أزرار الشحن تضيف عملات افتراضية فقط. لا توجد مدفوعات حقيقية أو اتصال بمتجر.</p><div class="grid" id="rechargeGrid"></div><button class="btn alt back" id="rechargeBack">رجوع للقائمة</button></div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("game"), ctx = canvas.getContext("2d");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("meowrush_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("meowrush_" + k, JSON.stringify(v)); } catch (e) {} }
+};
+let high = store.get("high", 0), xp = store.get("xp", 0), muted = store.get("muted", false), showPads = store.get("pads", false);
+let wallet = store.get("wallet", 0);
+let owned = store.get("owned", ["cat-orange","board-basic"]);
+let equipped = store.get("equipped", {cat:"cat-orange",board:"board-basic"});
+const GOODS = [
+ {id:"cat-orange",type:"cat",name:"القط البرتقالي",icon:"🐱",price:0,color:"#ff9f43"},
+ {id:"cat-pink",type:"cat",name:"قط الفراولة",icon:"🐱",price:120,color:"#ff70b7"},
+ {id:"cat-blue",type:"cat",name:"قط الجليد",icon:"🐱",price:180,color:"#65d9ff"},
+ {id:"cat-purple",type:"cat",name:"قط المجرة",icon:"🐱",price:250,color:"#b68cff"},
+ {id:"board-basic",type:"board",name:"زلاجة كلاسيكية",icon:"🛹",price:0,color:"#22c9df"},
+ {id:"board-fire",type:"board",name:"زلاجة اللهب",icon:"🛹",price:150,color:"#ff7043"},
+ {id:"board-neon",type:"board",name:"زلاجة نيون",icon:"🛹",price:220,color:"#d66bff"},
+ {id:"board-gold",type:"board",name:"زلاجة ذهبية",icon:"🛹",price:350,color:"#ffd23f"}
+];
+function saveEconomy(){store.set("wallet",wallet);store.set("owned",owned);store.set("equipped",equipped);refreshWallet();}
+function refreshWallet(){if($("wallet"))$("wallet").textContent=wallet;document.querySelectorAll(".walletValue").forEach(e=>e.textContent=wallet);}
+function renderShop(){
+ $("shopGrid").innerHTML=GOODS.map(g=>`<div class="item"><div class="preview" style="color:${g.color}">${g.icon}</div><b>${g.name}</b><small>${g.price===0?"مجاني":g.price+" 🪙"}</small><button data-buy="${g.id}">${owned.includes(g.id)?"مملوك":g.price+" 🪙 — شراء"}</button></div>`).join("");
+ $("shopGrid").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{const g=GOODS.find(x=>x.id===b.dataset.buy);if(owned.includes(g.id))return;if(wallet<g.price){alert("رصيدك غير كافٍ. اجمع العملات أثناء اللعب أو افتح صفحة الشحن التجريبية.");return;}wallet-=g.price;owned.push(g.id);saveEconomy();renderShop();renderCloset();});
+}
+function renderCloset(){
+ $("closetGrid").innerHTML=GOODS.filter(g=>owned.includes(g.id)).map(g=>`<div class="item"><div class="preview" style="color:${g.color}">${g.icon}</div><b>${g.name}</b><small>${equipped[g.type]===g.id?"✓ مجهّز":"متاح"}</small><button data-equip="${g.id}">${equipped[g.type]===g.id?"مجهّز":"تجهيز"}</button></div>`).join("");
+ $("closetGrid").querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{const g=GOODS.find(x=>x.id===b.dataset.equip);equipped[g.type]=g.id;saveEconomy();renderCloset();});
+}
+function openPanel(id){["menu","shop","closet","recharge"].forEach(x=>$(x).classList.add("hidden"));$(id).classList.remove("hidden");}
+function closePanel(){["shop","closet","recharge"].forEach(x=>$(x).classList.add("hidden"));$("menu").classList.remove("hidden");refreshMenu();}
+
+
+/* ---------- ranks and stages ---------- */
+const RANKS = [
+  ["Bronze", 0, "#cd7f32"], ["Silver", 3000, "#cfd8e3"], ["Gold", 10000, "#ffd23f"], ["Platinum", 25000, "#5ff2d0"],
+  ["Diamond", 50000, "#5bb8ff"], ["Heroic", 100000, "#ff4d5e"], ["Grandmaster", 200000, "#d66bff"]
+];
+const rankFor = v => RANKS.reduce((r, x) => v >= x[1] ? x : r, RANKS[0]);
+function setBadge(el, rank) {
+  if (el.dataset.r === rank[0]) return;
+  el.dataset.r = rank[0];
+  el.style.setProperty("--c", rank[2]);
+  el.innerHTML = "<i></i>" + rank[0];
+}
+const STAGES = [
+  { name: "الحديقة المشمسة", sky: ["#58c7ff", "#d5f6ff"], ground: "#57b85a", ground2: "#4aa84f", road: "#8d8f9e", line: "#ffffff", deco: "tree", sun: "#fff3a0" },
+  { name: "غروب المدينة", sky: ["#4b1d6b", "#ff9a4d"], ground: "#5a3358", ground2: "#4d2a4c", road: "#55465f", line: "#ffd9a0", deco: "building", sun: "#ffcf5c" },
+  { name: "مضمار النيون الليلي", sky: ["#050317", "#2a0f5c"], ground: "#0d0826", ground2: "#120a33", road: "#171238", line: "#00f0ff", deco: "neon", sun: "#e8e4ff" }
+];
+
+/* ---------- audio ---------- */
+let ac = null, master = null, beatTimer = 0, beat = 0;
+function initAudio() {
+  try {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      ac = new A(); master = ac.createGain(); master.connect(ac.destination);
+    }
+    master.gain.value = muted ? 0 : 0.6;
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(f, dur, type = "square", vol = 0.15, slide = 0, delay = 0) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  coin() { tone(988, .07, "square", .09); tone(1319, .12, "square", .09, 0, .06); },
+  jump() { tone(280, .2, "triangle", .25, 420); },
+  slide() { tone(420, .22, "sawtooth", .08, -320); },
+  lane() { tone(520, .07, "triangle", .12, 180); },
+  power() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, "square", .11, 0, i * .07)); },
+  shield() { tone(200, .35, "sawtooth", .2, -150); tone(900, .2, "triangle", .15, -600); },
+  hit() { tone(160, .5, "sawtooth", .35, -120); tone(70, .6, "square", .25, -30); },
+  level() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .18, "triangle", .22, 0, i * .09)); }
+};
+function music(dt) {
+  beatTimer -= dt;
+  if (beatTimer > 0) return;
+  beatTimer += Math.max(.14, .22 - stage * .03);
+  const bass = [110, 110, 165, 110, 131, 131, 196, 147];
+  tone(bass[beat % 8], .13, "triangle", .14);
+  if (beat % 2 === 0) tone(90, .09, "sine", .3, -55);
+  if (beat % 4 === 2) tone(bass[beat % 8] * 4, .07, "square", .035);
+  beat++;
+}
+
+/* ---------- canvas ---------- */
+let W = 0, H = 0, horizon = 0, playerY = 0, laneW = 0, unit = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  horizon = H * 0.34; playerY = H * 0.8;
+  laneW = Math.min(W * 0.28, H * 0.18, 170);
+  unit = laneW / 100;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const CAM = 11, FAR = 110;
+const scaleAt = z => CAM / (CAM + Math.max(z, -CAM + 2));
+const px = (lane, z) => W / 2 + lane * laneW * scaleAt(z);
+const py = z => horizon + (playerY - horizon) * scaleAt(z);
+
+/* ---------- state ---------- */
+let state = "menu", dist, score, coins, level, stage, speed, combo, comboT, time;
+let cat, obstacles, items, particles, nextT, safeLane, reserved, powerIn, magnetT, doubleT, invuln, shieldOn, shake, roadScroll, bannerT, deadT;
+const POWER_TIME = 8;
+
+function reset() {
+  dist = 0; score = 0; coins = 0; level = 1; stage = 0; speed = 14; combo = 0; comboT = 0; time = 0;
+  cat = { lane: 0, x: 0, jumpT: -1, y: 0, slideT: 0, run: 0, jumpQueued: false };
+  obstacles = []; items = []; particles = [];
+  nextT = 2.4; safeLane = 0; reserved = { "-1": 0, "0": 0, "1": 0 }; powerIn = 6;
+  magnetT = 0; doubleT = 0; invuln = 0; shieldOn = false; shake = 0; roadScroll = 0; bannerT = 0; deadT = 0;
+  beatTimer = 0; beat = 0;
+  $("banner").style.opacity = 0;
+}
+
+/* ---------- spawner ----------
+   Every row is scheduled by ARRIVAL TIME at the cat, so moving carts (which are faster)
+   still arrive with their row. safeLane never receives a solid obstacle, so at least
+   one lane is always playable. */
+const targetSpeed = () => Math.min(34, [14, 19, 25][Math.min(level - 1, 2)] + Math.max(0, level - 3) * 1.6);
+const rowGap = () => Math.max(0.8, 1.3 - (level - 1) * 0.12);
+
+function addCoins(lane, T, arc) {
+  for (let i = 0; i < 5; i++) {
+    const o = (i - 2) * 0.085;
+    items.push({ type: "coin", lane, x: lane, z: speed * (T + o), h: arc ? Math.max(0, 1.25 - Math.abs(i - 2) * 0.5) : 0 });
+  }
+}
+function spawnRow(T) {
+  const gap = rowGap();
+  safeLane = pick([-1, 0, 1].filter(l => Math.abs(l - safeLane) <= 1));
+  let safeType = null;
+  if (Math.random() < 0.3 + Math.min(level, 4) * 0.07) safeType = pick(["low", "high"]);
+  const others = [-1, 0, 1].filter(l => l !== safeLane).sort(() => Math.random() - 0.5);
+  const count = level === 1 ? (Math.random() < 0.6 ? 1 : 2) : (Math.random() < 0.25 ? 1 : 2);
+  const put = (lane, type) => {
+    if (reserved[lane] > time + T) return;
+    const rate = type === "moving" ? 1.4 : 1;
+    if (type === "moving") reserved[lane] = time + T * rate + 0.4;
+    obstacles.push({ type, lane, rate, z: speed * rate * T, passed: false });
+  };
+  others.slice(0, count).forEach(lane => {
+    const types = ["low", "high", "box"];
+    if (level === 1) types.push("low");
+    else types.push("box");
+    let type = pick(types);
+    const laneClear = !obstacles.some(o => o.lane === lane && o.z > 0);
+    if (level >= 2 && laneClear && Math.random() < 0.3) type = "moving";
+    put(lane, type);
+  });
+  if (safeType) put(safeLane, safeType);
+  const between = T + gap * 0.5;
+  if (powerIn <= 0) {
+    items.push({ type: pick(["magnet", "shield", "double"]), lane: safeLane, x: safeLane, z: speed * between, h: 0 });
+    powerIn = rand(9, 14);
+  } else if (safeType === "low") addCoins(safeLane, T, true);
+  else if (Math.random() < 0.65) addCoins(safeLane, between, false);
+  return gap;
+}
+
+/* ---------- particles ---------- */
+function burst(x, y, color, n, power = 1) {
+  for (let i = 0; i < n && particles.length < 260; i++) {
+    const a = rand(0, Math.PI * 2), v = rand(40, 260) * power;
+    const life = rand(.3, .8);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life, max: life, r: rand(2, 6) * unit, color });
+  }
+}
+const catScreen = () => ({ x: px(cat.x, 0), y: py(0) - cat.y * 85 * unit - 45 * unit });
+
+/* ---------- actions ---------- */
+function move(dir) {
+  if (state !== "play") return;
+  const n = clamp(cat.lane + dir, -1, 1);
+  if (n !== cat.lane) { cat.lane = n; sfx.lane(); }
+}
+function jump() {
+  if (state !== "play") return;
+  if (cat.jumpT >= 0) { if (cat.jumpT > 0.4) cat.jumpQueued = true; return; }
+  cat.jumpT = 0; cat.slideT = 0; sfx.jump();
+}
+function slide() {
+  if (state !== "play") return;
+  cat.jumpT = -1; cat.y = 0; cat.jumpQueued = false; cat.slideT = 0.65; sfx.slide();
+}
+
+/* ---------- update ---------- */
+function banner(text) { $("banner").textContent = text; $("banner").style.opacity = 1; bannerT = 2.2; }
+
+function addCombo() { combo++; comboT = 3.5; }
+const mult = () => Math.min(5, 1 + Math.floor(combo / 8));
+
+function crash(o) {
+  const p = catScreen();
+  if (shieldOn) {
+    shieldOn = false; invuln = 1; shake = 10; combo = 0; sfx.shield();
+    burst(p.x, p.y, "#7df3ff", 45, 1.3);
+    obstacles.splice(obstacles.indexOf(o), 1);
+    return;
+  }
+  state = "dying"; deadT = 0.9; shake = 22; sfx.hit();
+  burst(p.x, p.y, "#ff4d5e", 40); burst(p.x, p.y, "#ff9f43", 30);
+}
+
+function finish() {
+  state = "over";
+  const s = Math.floor(score), record = s > high;
+  if (record) high = s;
+  xp += s;
+  wallet += coins; saveEconomy();
+  store.set("high", high); store.set("xp", xp);
+  $("oScore").textContent = s; $("oDist").textContent = Math.floor(dist) + " m";
+  $("oCoins").textContent = coins; $("oLevel").textContent = level;
+  $("record").classList.toggle("hidden", !record);
+  setBadge($("overRank"), rankFor(xp));
+  $("hud").classList.add("hidden"); $("pads").classList.add("hidden");
+  $("banner").style.opacity = 0;
+  $("over").classList.remove("hidden");
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function update(dt) {
+  if (state === "dying") {
+    deadT -= dt; shake = Math.max(0, shake - 30 * dt); updateParticles(dt);
+    if (deadT <= 0) finish();
+    return;
+  }
+  time += dt;
+  speed += (targetSpeed() - speed) * Math.min(1, dt * 0.8);
+  const step = speed * dt;
+  dist += step; roadScroll += step;
+  score += step * mult() * (doubleT > 0 ? 2 : 1);
+  music(dt);
+
+  const newLevel = Math.floor(dist / 500) + 1;
+  if (newLevel > level) {
+    level = newLevel; stage = Math.min(level - 1, 2); sfx.level();
+    banner(level <= 3 ? "المرحلة " + level + ": " + STAGES[stage].name : "المستوى " + level + " - أسرع!");
+    burst(W / 2, H * 0.3, "#ffd23f", 60, 1.5);
+  }
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $("banner").style.opacity = 0; }
+
+  cat.run += dt * speed * 0.75;
+  cat.x += (cat.lane - cat.x) * (1 - Math.exp(-20 * dt));
+  if (cat.jumpT >= 0) {
+    cat.jumpT += dt / 0.7;
+    if (cat.jumpT >= 1) {
+      cat.jumpT = -1; cat.y = 0;
+      if (cat.jumpQueued) { cat.jumpQueued = false; jump(); }
+    } else cat.y = 4 * 1.5 * cat.jumpT * (1 - cat.jumpT);
+  }
+  cat.slideT = Math.max(0, cat.slideT - dt);
+  invuln = Math.max(0, invuln - dt);
+  magnetT = Math.max(0, magnetT - dt);
+  doubleT = Math.max(0, doubleT - dt);
+  shake = Math.max(0, shake - 30 * dt);
+  comboT -= dt; if (comboT <= 0) combo = 0;
+  powerIn -= dt;
+
+  nextT -= dt;
+  while (nextT < FAR / speed) nextT += spawnRow(nextT);
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    const prev = o.z;
+    o.z -= step * o.rate;
+    const depth = o.type === "box" || o.type === "moving" ? 0.75 : 0.4;
+    if (invuln <= 0 && prev >= -depth && o.z <= depth && Math.abs(cat.x - o.lane) < 0.58) {
+      const safe = (o.type === "low" && cat.y > 0.5) || (o.type === "high" && cat.slideT > 0);
+      if (!safe) { crash(o); if (state !== "play") return; continue; }
+    }
+    if (!o.passed && o.z < -depth) { o.passed = true; if (Math.abs(o.lane - cat.x) < 0.6) addCombo(); }
+    if (o.z < -7) obstacles.splice(i, 1);
+  }
+
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    const prev = it.z;
+    it.z -= step;
+    const pulled = it.type === "coin" && magnetT > 0 && it.z < 20 && it.z > -2;
+    if (pulled) {
+      const k = 1 - Math.exp(-10 * dt);
+      it.x += (cat.x - it.x) * k; it.h += (cat.y - it.h) * k; it.z -= it.z * k;
+    }
+    const near = prev >= -0.8 && it.z <= 0.8 && Math.abs(cat.x - it.x) < 0.62 && Math.abs(cat.y - it.h) < 1;
+    if (near) {
+      const p = catScreen();
+      if (it.type === "coin") {
+        coins++; addCombo(); score += 10 * mult() * (doubleT > 0 ? 2 : 1); sfx.coin();
+        burst(p.x, p.y, "#ffd23f", 7, 0.6);
+      } else {
+        if (it.type === "magnet") magnetT = POWER_TIME;
+        if (it.type === "double") doubleT = POWER_TIME;
+        if (it.type === "shield") shieldOn = true;
+        sfx.power(); burst(p.x, p.y, POWER_COLOR[it.type], 36);
+        banner(POWER_NAME[it.type]); bannerT = 1.1;
+      }
+      items.splice(i, 1);
+    } else if (it.z < -7) items.splice(i, 1);
+  }
+  updateParticles(dt);
+}
+const POWER_COLOR = { magnet: "#ff4d5e", shield: "#5bd8ff", double: "#b96bff" };
+const POWER_NAME = { magnet: "مغناطيس العملات!", shield: "درع الحماية!", double: "نقاط مضاعفة x2!" };
+
+/* ---------- drawing ---------- */
+function poly(points, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.closePath(); ctx.fill();
+}
+function rrect(x, y, w, h, r, color) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath(); ctx.fill();
+}
+function disc(x, y, rx, ry, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+
+function drawScenery(S) {
+  const g = ctx.createLinearGradient(0, 0, 0, horizon);
+  g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]);
+  ctx.fillStyle = g; ctx.fillRect(-30, -30, W + 60, horizon + 32);
+  disc(W * 0.78, horizon * 0.55, 30, 30, S.sun);
+  if (stage === 2) for (let i = 0; i < 60; i++) { ctx.fillStyle = "rgba(255,255,255," + (0.3 + 0.6 * ((i * 7) % 10) / 10) + ")"; ctx.fillRect((i * 97) % W, (i * 53) % (horizon * 0.8), 2, 2); }
+  for (let i = 0, x = 0; x < W + 60; i++, x += 46) {
+    const h = stage === 0 ? 24 + (i * 13) % 22 : 30 + (i * 37) % 70;
+    if (stage === 0) disc(x, horizon, 42, h, "#63b878");
+    else {
+      ctx.fillStyle = stage === 1 ? "#3b1c52" : "#180c40"; ctx.fillRect(x, horizon - h, 38, h);
+      ctx.fillStyle = stage === 1 ? "#ffcf5c" : (i % 2 ? "#ff4fa3" : "#00f0ff");
+      for (let j = 8; j < h - 6; j += 13) ctx.fillRect(x + 7 + (j % 3) * 7, horizon - j - 6, 5, 5);
+    }
+  }
+  ctx.fillStyle = S.ground; ctx.fillRect(-30, horizon, W + 60, H - horizon + 30);
+  const offset = roadScroll % 8;
+  for (let z = FAR - offset, k = 0; z > -8; z -= 4, k++) {
+    if (Math.floor((z + roadScroll) / 4 + 0.5) % 2) continue;
+    const y1 = py(z), y2 = py(z - 4);
+    ctx.fillStyle = S.ground2; ctx.fillRect(-30, y1, W + 60, y2 - y1);
+  }
+  const edge = 1.62, near = -7;
+  poly([[px(-edge, FAR), py(FAR)], [px(edge, FAR), py(FAR)], [px(edge, near), py(near)], [px(-edge, near), py(near)]], S.road);
+  ctx.save();
+  if (stage === 2) { ctx.shadowColor = S.line; ctx.shadowBlur = 12; }
+  [-edge, edge].forEach(l => poly([[px(l - .03, FAR), py(FAR)], [px(l + .03, FAR), py(FAR)], [px(l + .03, near), py(near)], [px(l - .03, near), py(near)]], S.line));
+  ctx.restore();
+  for (let z = FAR - (roadScroll % 6); z > near; z -= 6) {
+    const z2 = Math.max(near, z - 2.8);
+    [-.5, .5].forEach(l => poly([[px(l - .015, z), py(z)], [px(l + .015, z), py(z)], [px(l + .015, z2), py(z2)], [px(l - .015, z2), py(z2)]], S.line));
+  }
+}
+function drawDeco(z, side, S, seed) {
+  const s = scaleAt(z) * unit, x = px(side * (2.25 + (seed % 3) * .25), z), y = py(z);
+  if (S.deco === "tree") {
+    rrect(x - 9 * s, y - 80 * s, 18 * s, 80 * s, 6 * s, "#8a5a33");
+    disc(x, y - 110 * s, 52 * s, 55 * s, "#2f9e55"); disc(x - 18 * s, y - 128 * s, 25 * s, 25 * s, "#4fc36f");
+  } else if (S.deco === "building") {
+    const h = (180 + (seed % 4) * 45) * s;
+    rrect(x - 45 * s, y - h, 90 * s, h, 5 * s, "#2d1743");
+    ctx.fillStyle = "#ffc857";
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) ctx.fillRect(x + (-30 + c * 23) * s, y - h + (18 + r * 34) * s, 12 * s, 16 * s);
+  } else {
+    const c = seed % 2 ? "#ff4fa3" : "#00f0ff";
+    rrect(x - 5 * s, y - 190 * s, 10 * s, 190 * s, 4 * s, "#2b1d60");
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, 9 * s);
+    ctx.beginPath(); ctx.arc(x, y - 210 * s, 34 * s, 0, Math.PI * 2); ctx.stroke();
+    disc(x, y - 210 * s, 14 * s, 14 * s, c);
+  }
+}
+function drawObstacle(o) {
+  const s = scaleAt(o.z) * unit, x = px(o.lane, o.z), y = py(o.z);
+  disc(x, y, 46 * s, 10 * s, "rgba(0,0,0,.3)");
+  if (o.type === "low") {
+    rrect(x - 42 * s, y - 38 * s, 9 * s, 38 * s, 3 * s, "#5b3a2a"); rrect(x + 33 * s, y - 38 * s, 9 * s, 38 * s, 3 * s, "#5b3a2a");
+    rrect(x - 46 * s, y - 46 * s, 92 * s, 24 * s, 7 * s, "#ff5a36");
+    for (let i = -2; i < 3; i++) poly([[x + (i * 17) * s, y - 46 * s], [x + (i * 17 + 9) * s, y - 46 * s], [x + (i * 17 + 1) * s, y - 22 * s], [x + (i * 17 - 8) * s, y - 22 * s]], "#fff");
+  } else if (o.type === "high") {
+    rrect(x - 48 * s, y - 170 * s, 8 * s, 170 * s, 3 * s, "#8b93b8"); rrect(x + 40 * s, y - 170 * s, 8 * s, 170 * s, 3 * s, "#8b93b8");
+    rrect(x - 50 * s, y - 178 * s, 100 * s, 102 * s, 10 * s, "#3554e0");
+    rrect(x - 43 * s, y - 171 * s, 86 * s, 88 * s, 7 * s, "#ffd23f");
+    ctx.strokeStyle = "#25104a"; ctx.lineWidth = Math.max(1, 10 * s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(x - 20 * s, y - 152 * s); ctx.lineTo(x, y - 130 * s); ctx.lineTo(x + 20 * s, y - 152 * s);
+    ctx.moveTo(x - 20 * s, y - 124 * s); ctx.lineTo(x, y - 102 * s); ctx.lineTo(x + 20 * s, y - 124 * s); ctx.stroke();
+  } else if (o.type === "box") {
+    rrect(x - 46 * s, y - 130 * s, 92 * s, 130 * s, 8 * s, "#b9742f");
+    rrect(x - 38 * s, y - 122 * s, 76 * s, 114 * s, 5 * s, "#d89445");
+    ctx.strokeStyle = "#8a531d"; ctx.lineWidth = Math.max(1, 9 * s);
+    ctx.beginPath(); ctx.moveTo(x - 36 * s, y - 118 * s); ctx.lineTo(x + 36 * s, y - 12 * s);
+    ctx.moveTo(x + 36 * s, y - 118 * s); ctx.lineTo(x - 36 * s, y - 12 * s); ctx.stroke();
+  } else {
+    disc(x - 30 * s, y - 10 * s, 13 * s, 13 * s, "#111"); disc(x + 30 * s, y - 10 * s, 13 * s, 13 * s, "#111");
+    rrect(x - 48 * s, y - 135 * s, 96 * s, 120 * s, 16 * s, "#e8354f");
+    rrect(x - 38 * s, y - 122 * s, 76 * s, 45 * s, 8 * s, "#bfefff");
+    rrect(x - 34 * s, y - 68 * s, 68 * s, 9 * s, 4 * s, "#fff");
+    const blink = Math.floor(time * 8) % 2 ? "#fff7b0" : "#ffb300";
+    disc(x - 30 * s, y - 38 * s, 10 * s, 10 * s, blink); disc(x + 30 * s, y - 38 * s, 10 * s, 10 * s, blink);
+    if (o.z > 25) {
+      ctx.fillStyle = "#ffd23f"; ctx.font = "900 " + Math.max(16, 60 * s) + "px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("!", x, y - 150 * s);
+    }
+  }
+}
+function drawItem(it) {
+  const s = scaleAt(it.z) * unit, x = px(it.x, it.z), y = py(it.z) - (45 + it.h * 85) * s;
+  disc(x, py(it.z), 18 * s, 5 * s, "rgba(0,0,0,.25)");
+  if (it.type === "coin") {
+    const w = Math.max(.15, Math.abs(Math.cos(time * 5 + it.z * .2)));
+    disc(x, y, 21 * s * w, 21 * s, "#c98a00"); disc(x, y, 16 * s * w, 16 * s, "#ffd23f"); disc(x - 5 * s * w, y - 6 * s, 4 * s * w, 5 * s, "#fff6c2");
+    return;
+  }
+  const bob = Math.sin(time * 5) * 6 * s, cy = y + bob;
+  disc(x, cy, 36 * s, 36 * s, "rgba(255,255,255,.35)"); disc(x, cy, 29 * s, 29 * s, POWER_COLOR[it.type]);
+  ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff"; ctx.lineWidth = Math.max(1, 8 * s);
+  if (it.type === "magnet") {
+    ctx.beginPath(); ctx.moveTo(x - 12 * s, cy - 14 * s); ctx.lineTo(x - 12 * s, cy + 2 * s);
+    ctx.arc(x, cy + 2 * s, 12 * s, Math.PI, 0, true); ctx.lineTo(x + 12 * s, cy - 14 * s); ctx.stroke();
+  } else if (it.type === "shield") {
+    poly([[x, cy - 18 * s], [x + 15 * s, cy - 11 * s], [x + 11 * s, cy + 9 * s], [x, cy + 19 * s], [x - 11 * s, cy + 9 * s], [x - 15 * s, cy - 11 * s]], "#fff");
+  } else {
+    ctx.font = "900 " + 28 * s + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("x2", x, cy); ctx.textBaseline = "alphabetic";
+  }
+}
+function drawCat() {
+  const x = px(cat.x, 0), ground = py(0), u = unit, sliding = cat.slideT > 0, air = cat.jumpT >= 0;
+  const shrink = 1 - cat.y * 0.35;
+  disc(x, ground, 38 * u * shrink, 10 * u * shrink, "rgba(0,0,0,.38)");
+  const run = state === "menu" ? time * 10 : cat.run;
+  const bob = air || sliding ? 0 : Math.abs(Math.sin(run)) * 5 * u;
+  ctx.save();
+  ctx.translate(x, ground - cat.y * 85 * u - bob);
+  ctx.rotate(clamp((cat.lane - cat.x) * 0.22, -.25, .25));
+  const board = GOODS.find(g=>g.id===equipped.board) || GOODS[4];
+  rrect(-39*u, -4*u, 78*u, 9*u, 4*u, board.color);
+  disc(-25*u, 7*u, 5*u, 5*u, "#25213a"); disc(25*u, 7*u, 5*u, 5*u, "#25213a");
+  if (invuln > 0 && Math.floor(invuln * 14) % 2) ctx.globalAlpha = 0.45;
+  const selectedCat = GOODS.find(g=>g.id===equipped.cat) || GOODS[0];
+  const fur = selectedCat.color, dark = selectedCat.color, cream = "#fff3e0";
+  ctx.lineCap = "round";
+  const swing = Math.sin(run);
+  if (sliding) {
+    ctx.strokeStyle = fur; ctx.lineWidth = 13 * u;
+    ctx.beginPath(); ctx.moveTo(26 * u, -20 * u); ctx.quadraticCurveTo(66 * u, -24 * u, 62 * u, -52 * u + swing * 5 * u); ctx.stroke();
+    disc(-30 * u, -6 * u, 13 * u, 8 * u, cream); disc(30 * u, -6 * u, 13 * u, 8 * u, cream);
+    disc(0, -22 * u, 40 * u, 22 * u, fur);
+    drawHead(0, -38 * u, fur, dark, u);
+  } else {
+    [-1, 1].forEach(side => {
+      const lift = air ? 14 * u : Math.max(0, swing * side) * 18 * u;
+      ctx.strokeStyle = dark; ctx.lineWidth = 15 * u;
+      ctx.beginPath(); ctx.moveTo(side * 17 * u, -30 * u); ctx.lineTo(side * 21 * u, -9 * u - lift); ctx.stroke();
+      disc(side * 22 * u, -7 * u - lift, 11 * u, 8 * u, cream);
+    });
+    disc(0, -45 * u, 30 * u, 34 * u, fur);
+    rrect(-19 * u, -61 * u, 38 * u, 7 * u, 3 * u, dark); rrect(-23 * u, -46 * u, 46 * u, 7 * u, 3 * u, dark);
+    [-1, 1].forEach(side => {
+      ctx.strokeStyle = fur; ctx.lineWidth = 12 * u;
+      ctx.beginPath(); ctx.moveTo(side * 23 * u, -60 * u);
+      ctx.lineTo(side * 39 * u, -43 * u + (air ? -30 * u : swing * side * 13 * u)); ctx.stroke();
+    });
+    ctx.strokeStyle = fur; ctx.lineWidth = 12 * u;
+    const wag = Math.sin(run * 0.5) * 20 * u;
+    ctx.beginPath(); ctx.moveTo(0, -24 * u); ctx.bezierCurveTo(wag, 4 * u, 44 * u + wag, -12 * u, 34 * u + wag, -46 * u); ctx.stroke();
+    disc(34 * u + wag, -46 * u, 6 * u, 6 * u, cream);
+    drawHead(0, -90 * u, fur, dark, u);
+    rrect(-22 * u, -71 * u, 44 * u, 8 * u, 4 * u, "#19c6e8");
+    disc(0, -61 * u, 6 * u, 6 * u, "#ffd23f");
+  }
+  ctx.globalAlpha = 1;
+  if (shieldOn) {
+    const cy = sliding ? -30 * u : -60 * u, r = (sliding ? 62 : 82) * u + Math.sin(time * 8) * 3 * u;
+    ctx.fillStyle = "rgba(91,216,255,.2)"; ctx.strokeStyle = "#a8efff"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (magnetT > 0) {
+    ctx.strokeStyle = "rgba(255,77,94,.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -55 * u, (60 + (time * 90) % 40) * u, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawHead(x, y, fur, dark, u) {
+  const twitch = Math.sin(time * 7) * 3 * u;
+  [-1, 1].forEach(s => {
+    poly([[x + s * 31 * u, y - 4 * u], [x + s * 30 * u + twitch, y - 43 * u], [x + s * 5 * u, y - 24 * u]], fur);
+    poly([[x + s * 26 * u, y - 13 * u], [x + s * 26 * u + twitch, y - 34 * u], [x + s * 13 * u, y - 23 * u]], "#ff7aa8");
+  });
+  disc(x, y, 33 * u, 28 * u, fur);
+  rrect(x - 3 * u, y - 27 * u, 6 * u, 16 * u, 3 * u, dark);
+  rrect(x - 14 * u, y - 24 * u, 5 * u, 11 * u, 2 * u, dark); rrect(x + 9 * u, y - 24 * u, 5 * u, 11 * u, 2 * u, dark);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1, 1.6 * u);
+  ctx.beginPath();
+  [-1, 1].forEach(s => {
+    ctx.moveTo(x + s * 27 * u, y + 6 * u); ctx.lineTo(x + s * 48 * u, y + 2 * u);
+    ctx.moveTo(x + s * 27 * u, y + 11 * u); ctx.lineTo(x + s * 46 * u, y + 14 * u);
+  });
+  ctx.stroke();
+}
+function draw() {
+  const S = STAGES[stage];
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-shake, shake) * .6, rand(-shake, shake) * .6);
+  drawScenery(S);
+  const list = [];
+  for (let z = 90 - (roadScroll % 10); z > -6; z -= 10) {
+    const seed = Math.round((z + roadScroll) / 10);
+    list.push({ z, f: () => { drawDeco(z, -1, S, seed); drawDeco(z, 1, S, seed + 1); } });
+  }
+  obstacles.forEach(o => { if (o.z < FAR && o.z > -6) list.push({ z: o.z, f: () => drawObstacle(o) }); });
+  items.forEach(it => { if (it.z < FAR && it.z > -6) list.push({ z: it.z, f: () => drawItem(it) }); });
+  list.push({ z: 0, f: drawCat });
+  list.sort((a, b) => b.z - a.z).forEach(e => e.f());
+  particles.forEach(p => { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); disc(p.x, p.y, p.r, p.r, p.color); });
+  ctx.globalAlpha = 1;
+  if (speed > 18 && state === "play") {
+    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 ? 1 : -1, t = (time * 2.5 + i * .17) % 1;
+      const x = W / 2 + side * (W * .22 + t * W * .35), y = horizon + ((i * 71) % 100) / 100 * (H - horizon) * t;
+      ctx.moveTo(x, y); ctx.lineTo(x + side * 34 * t, y + 16 * t);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- HUD ---------- */
+function updateHUD() {
+  $("score").textContent = Math.floor(score);
+  $("dist").textContent = Math.floor(dist) + " m";
+  $("coins").textContent = coins;
+  $("lvl").textContent = "LV " + level;
+  $("fill").style.width = (dist % 500) / 5 + "%";
+  setBadge($("hudRank"), rankFor(xp + score));
+  $("combo").textContent = combo >= 2 ? "COMBO " + combo + "  ×" + mult() : "";
+  let html = "";
+  const timer = (color, t, label) => '<div class="timer" style="--c:' + color + ';--p:' + (t / POWER_TIME * 100).toFixed(1) + '%"><span>' + label + '</span></div>';
+  if (magnetT > 0) html += timer(POWER_COLOR.magnet, magnetT, "🧲");
+  if (doubleT > 0) html += timer(POWER_COLOR.double, doubleT, "x2");
+  if (shieldOn) html += timer(POWER_COLOR.shield, POWER_TIME, "🛡");
+  if ($("timers").innerHTML !== html) $("timers").innerHTML = html;
+}
+
+/* ---------- screens ---------- */
+const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 5V4L8 9H4Z" fill="currentColor"/>';
+function refreshButtons() {
+  $("muteBtn").innerHTML = SPEAKER + (muted ? '<path d="m16 9 6 6M22 9l-6 6"/></svg>' : '<path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/></svg>');
+  $("padsBtn").textContent = showPads ? "أزرار اللمس: مفعّلة" : "أزرار اللمس: مخفية";
+}
+function refreshMenu() {
+  $("menuHigh").textContent = high; $("menuXp").textContent = xp; refreshWallet();
+  setBadge($("menuRank"), rankFor(xp));
+}
+function start() {
+  initAudio(); reset(); state = "play";
+  ["menu", "over", "pause"].forEach(id => $(id).classList.add("hidden"));
+  $("hud").classList.remove("hidden");
+  $("pads").classList.toggle("hidden", !showPads);
+  banner("المرحلة 1: " + STAGES[0].name);
+  updateHUD();
+}
+function toMenu() {
+  reset(); state = "menu";
+  ["over", "pause", "hud", "pads"].forEach(id => $(id).classList.add("hidden"));
+  $("menu").classList.remove("hidden");
+  refreshMenu();
+}
+function setPause(p) {
+  if (p && state === "play") { state = "paused"; $("pause").classList.remove("hidden"); }
+  else if (!p && state === "paused") { initAudio(); state = "play"; $("pause").classList.add("hidden"); last = performance.now(); }
+}
+function toggleMute() {
+  muted = !muted; store.set("muted", muted); initAudio(); refreshButtons();
+}
+const onClick = (id, fn) => $(id).addEventListener("click", e => { e.currentTarget.blur(); fn(); });
+onClick("playBtn", start); onClick("againBtn", start);
+onClick("homeBtn", toMenu); onClick("quitBtn", toMenu);
+onClick("resumeBtn", () => setPause(false)); onClick("pauseBtn", () => setPause(true));
+onClick("muteBtn", toggleMute);
+onClick("shopBtn",()=>{renderShop();openPanel("shop");});
+onClick("closetBtn",()=>{renderCloset();openPanel("closet");});
+onClick("rechargeBtn",()=>openPanel("recharge"));
+onClick("shopBack",closePanel);onClick("closetBack",closePanel);onClick("rechargeBack",closePanel);
+$("rechargeGrid").innerHTML=[{n:"حزمة صغيرة",v:250},{n:"حزمة متوسطة",v:700},{n:"حزمة كبيرة",v:1600}].map(p=>`<div class="item"><div class="preview">💎</div><b>${p.n}</b><small>${p.v} عملة تجريبية</small><button data-credit="${p.v}">إضافة تجريبية</button></div>`).join("");
+$("rechargeGrid").querySelectorAll("[data-credit]").forEach(b=>b.onclick=()=>{wallet+=Number(b.dataset.credit);saveEconomy();alert("تمت إضافة العملات التجريبية إلى رصيدك.");});
+onClick("padsBtn", () => { showPads = !showPads; store.set("pads", showPads); refreshButtons(); });
+
+/* ---------- controls ---------- */
+const ACTIONS = { left: () => move(-1), right: () => move(1), up: jump, down: slide };
+const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" };
+window.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "KeyP" || e.code === "Escape") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (state === "play") setPause(true);
+    else if (state === "paused") setPause(false);
+    else if (e.code === "Space") start();
+  } else if (KEYS[e.code]) {
+    e.preventDefault();
+    if (!e.repeat) ACTIONS[KEYS[e.code]]();
+  }
+});
+let touch = null;
+canvas.addEventListener("pointerdown", e => { touch = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+canvas.addEventListener("pointermove", e => {
+  if (!touch || touch.id !== e.pointerId || touch.done) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  touch.done = true; // one action per swipe, fired without waiting for finger lift
+  ACTIONS[Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")]();
+});
+["pointerup", "pointercancel"].forEach(n => canvas.addEventListener(n, () => touch = null));
+[["left", "M15 5 8 12l7 7"], ["down", "M5 9l7 7 7-7"], ["up", "M5 15l7-7 7 7"], ["right", "m9 5 7 7-7 7"]].forEach(([a, d]) => {
+  const b = document.createElement("button");
+  b.className = "pad"; b.setAttribute("aria-label", a);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  b.addEventListener("pointerdown", e => { e.preventDefault(); ACTIONS[a](); });
+  $("pads").appendChild(b);
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPause(true); });
+window.addEventListener("blur", () => setPause(true));
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function loop(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05);
+  last = now;
+  if (state === "play" || state === "dying") update(dt);
+  else if (state === "menu") { time += dt; roadScroll += 6 * dt; }
+  draw();
+  if (state === "play") updateHUD();
+  requestAnimationFrame(loop);
+}
+reset(); refreshButtons(); refreshMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

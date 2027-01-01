@@ -1,0 +1,8 @@
+{
+  "appId": "com.meowrush.game",
+  "appName": "Meow Rush",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
